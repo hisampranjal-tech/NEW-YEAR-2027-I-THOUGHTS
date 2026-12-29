@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Year 2027 | Personal Portal</title>
+<style>
+:root{color-scheme:dark;--gold:#f6d58a;--muted:#b9b4c9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:Georgia,"Times New Roman",serif;color:#fff;background:radial-gradient(ellipse at 50% 0%,rgba(122,75,170,.34),transparent 48%),radial-gradient(ellipse at 15% 90%,rgba(25,115,126,.22),transparent 42%),linear-gradient(145deg,#090817,#17102b 55%,#080d1b)}
+.stars{position:fixed;inset:0;pointer-events:none;opacity:.65;background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#f6d58a 1px,transparent 1px);background-size:83px 83px,137px 137px;background-position:0 0,34px 51px}
+.wrap{position:relative;width:min(520px,100%);text-align:center}
+.eyebrow{color:var(--gold);letter-spacing:.28em;text-transform:uppercase;font:12px Arial,sans-serif}
+h1{margin:14px 0 8px;font-size:clamp(42px,9vw,66px);line-height:1;font-weight:normal}
+h1 span{color:var(--gold)}
+.sub{color:var(--muted);font:14px/1.6 Arial,sans-serif;margin:0 0 26px}
+.panel{padding:30px;border:1px solid rgba(246,213,138,.35);border-radius:22px;background:rgba(15,13,31,.88);box-shadow:0 24px 80px #0008,inset 0 0 35px #ffffff08;backdrop-filter:blur(12px)}
+label{display:block;text-align:left;color:#e8e1f4;font:12px Arial,sans-serif;margin:0 0 8px}
+input{width:100%;padding:15px 16px;border-radius:11px;border:1px solid #55496e;background:#0c0a19;color:white;font:15px Arial,sans-serif;outline:none;margin-bottom:18px}
+input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #f6d58a20}
+button{width:100%;padding:15px;border:0;border-radius:11px;cursor:pointer;background:linear-gradient(100deg,#d6ad5c,#ffe8ad);color:#21172b;font:bold 14px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+#message{min-height:22px;margin:16px 0 0;font:13px/1.5 Arial,sans-serif;color:#ffd2a0}
+.foot{margin-top:20px;color:#89839d;font:11px Arial,sans-serif;letter-spacing:.05em}
+.spark{color:var(--gold);font-size:20px;margin:0 8px}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<main class="wrap">
+  <div class="eyebrow">A little surprise awaits</div>
+  <h1>Happy <span>New Year</span></h1>
+  <p class="sub">2027 · Your personal doorway to a new beginning</p>
+  <section class="panel">
+    <div class="spark">✦ &nbsp; ✧ &nbsp; ✦</div>
+    <h2 style="font-weight:normal;margin:10px 0 8px">Enter Your Details</h2>
+    <p class="sub" style="margin-bottom:24px">Use your registered name and your personal password.</p>
+    <div id="lockedNotice" aria-live="polite" style="padding:18px 14px;border:1px solid rgba(246,213,138,.3);border-radius:14px;background:#ffffff08">
+      <div style="font-size:34px;margin-bottom:10px">🔒</div>
+      <h3 style="margin:0 0 10px;color:#f6d58a;font-weight:normal">Your surprise is locked</h3>
+      <p style="margin:0;color:#e8e1f4;font:14px/1.7 Arial,sans-serif">
+        The name and password fields will become available on<br>
+        <strong style="color:#ffe8ad;font-size:17px">1 January 2027</strong>
+        <br>Come back then to open your personal surprise.
+      </p>
+    </div>
+    <form id="loginForm" hidden>
+      <label for="personName">YOUR FULL NAME</label>
+      <input id="personName" type="text" placeholder="Enter your full name" autocomplete="name" required>
+      <label for="personPassword">PASSWORD</label>
+      <input id="personPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+      <button type="submit">Open My Surprise ✨</button>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
+  </section>
+  <div class="foot">MADE FOR A BRIGHTER 2027 <span class="spark">✧</span></div>
+</main>
+<script>
+// TEST MODE: false means the portal is currently open for testing.
+// Change to true when you want to enforce the 1 January 2027 release date.
+const LOCK_ENABLED = true;
+const RELEASE_AT = new Date(2027, 0, 1, 0, 0, 0);
+
+const PEOPLE = [
+  {name:"Prachi Kanyal", file:"p1.html"},
+  {name:"Samarth Nehra", file:"p7.html"},
+  {name:"Mohammed Sakib", file:"p2.html"},
+  {name:"Angel Joshi", file:"p3.html"},
+  {name:"Darshil Shah", file:"p4.html"},
+  {name:"Shaswat Sahu", file:"p5.html"},
+  {name:"Prachi Chahuan", file:"p6.html"},
+  {name:"Varun Kunwar", file:"p6.html"}
+];
+
+function normaliseName(value){
+  return value.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+}
+
+// The password is the binary representation of the sum of the characters'
+// Unicode values. Also accept the same calculation with spaces omitted,
+// in case the name's binary total was calculated without spaces.
+function passwordCandidates(name){
+  const sumAll = Array.from(name).reduce((sum,ch)=>sum+ch.codePointAt(0),0);
+  const sumNoSpaces = Array.from(name.replace(/\s/g,"")).reduce((sum,ch)=>sum+ch.codePointAt(0),0);
+  return new Set([sumAll.toString(2),sumNoSpaces.toString(2)]);
+}
+
+function updatePortalLock(){
+  const isReleased = !LOCK_ENABLED || new Date() >= RELEASE_AT;
+  document.getElementById("lockedNotice").hidden = isReleased;
+  document.getElementById("loginForm").hidden = !isReleased;
+}
+updatePortalLock();
+
+document.getElementById("loginForm").addEventListener("submit",function(event){
+  event.preventDefault();
+  const enteredName = document.getElementById("personName").value;
+  const enteredPassword = document.getElementById("personPassword").value.trim();
+  const message = document.getElementById("message");
+  const person = PEOPLE.find(p=>normaliseName(p.name)===normaliseName(enteredName));
+
+  if(!person){
+    message.style.color="#ffd2a0";
+    message.textContent="Name not recognised. Check the spelling and try again.";
+    return;
+  }
+
+  const accepted = passwordCandidates(person.name);
+  if(!accepted.has(enteredPassword)){
+    message.style.color="#ffd2a0";
+    message.textContent="Password does not match this name. Check the password and try again.";
+    return;
+  }
+
+  if(LOCK_ENABLED && new Date()<RELEASE_AT){
+    message.style.color="#ffd2a0";
+    message.textContent="Your surprise is waiting! Come back on 1 January 2027.";
+    return;
+  }
+
+  message.style.color="#b9f2c8";
+  message.textContent="Welcome! Opening your personal page…";
+  window.location.href=person.file;
+});
+</script>
+</body>
+</html>
